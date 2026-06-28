@@ -1,0 +1,298 @@
+"""
+SMART WATT ML PIPELINE - LOCAL TESTING GUIDE
+==============================================
+
+Complete guide to test the system locally before deployment.
+"""
+
+# ================== STEP 1: ENVIRONMENT SETUP ==================
+
+# 1.1 Verify Python
+# Open Command Prompt / PowerShell and check:
+python --version
+# Expected: Python 3.8 or higher
+
+# 1.2 Navigate to project
+cd c:\Users\DELL\OneDrive\Desktop\SmartWatt(git)\smartwatt-ml
+
+# 1.3 Create virtual environment (optional but recommended)
+python -m venv venv
+venv\Scripts\activate
+
+# 1.4 Verify .env file exists with your credentials
+# File location: smartwatt-ml/.env
+# Should contain:
+# SUPABASE_URL=https://gxbbdrygkwxdhhgfwalb.supabase.co
+# SUPABASE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+# PROJECT_ID=gxbbdrygkwxdhhgfwalb
+# MODEL_VERSION=v2.0.0
+# SENSOR_ID=main
+
+
+# ================== STEP 2: INSTALL DEPENDENCIES ==================
+
+pip install -r requirements.txt
+
+# This installs:
+# - pandas (data processing)
+# - numpy (numerical computing)
+# - scikit-learn (ML algorithms)
+# - xgboost (gradient boosting)
+# - statsmodels (SARIMA forecasting)
+# - scipy (statistics)
+# - supabase (database)
+# - joblib (model persistence)
+# - python-dotenv (environment variables)
+
+
+# ================== STEP 3: VALIDATE SETUP ==================
+
+# Run the comprehensive test script:
+python test_pipeline.py
+
+# This will test:
+# 1. Package imports
+# 2. Config loading from .env
+# 3. Supabase connection
+# 4. Data pulling (6 months from Supabase)
+# 5. Data cleaning process
+# 6. Feature engineering
+# 7. Drift detection module
+# 8. Model training
+# 9. Prediction generation
+
+# Expected output:
+# ========================
+# 1. Testing Imports
+# ✅ supabase
+# ✅ scikit-learn
+# ✅ statsmodels
+# ✅ xgboost
+# ✅ pandas
+# ✅ numpy
+
+# 2. Testing Configuration
+# ✅ Configuration validated
+
+# 3. Testing Supabase Connection
+# ✅ Supabase connected
+# ✅ appliance_usage table accessible
+
+# 4. Testing Data Pulling
+# ✅ Pulled XXXX records
+#    Shape: (XXXX, YY)
+#    Date range: 2025-08-XX to 2026-02-08
+
+# 5. Testing Data Cleaning
+# ✅ Cleaned data shape: (XXXX, YY)
+
+# 6. Testing Feature Engineering
+# ✅ Features engineered
+#    Total columns: XX
+
+# 7. Testing Drift Detection
+# ✅ Drift detector working
+#    Drift detected: False
+
+# 8. Testing Model Training
+# ✅ Models trained
+#    RMSE: XXX.XX
+#    R²: 0.XXX
+
+# 9. Testing Prediction Generation
+# ✅ Predictions generated
+#    Next Day (kWh): XXX.XX
+#    Next Week (kWh): XXXX.XX
+#    Next Month (kWh): XXXXX.XX
+
+# ✅ ALL TESTS PASSED!
+
+
+# ================== STEP 4: RUN FULL TRAINING ==================
+
+# After test_pipeline.py succeeds, run full training:
+python main_train.py
+
+# This will:
+# 1. Pull 6 months of historical electricity data from Supabase
+# 2. Clean the data (remove nulls, extremes, resample to hourly)
+# 3. Engineer features (time features, lags, rolling averages)
+# 4. Train 4 models:
+#    - SARIMA for seasonal patterns
+#    - XGBoost for behavioral patterns
+#    - Linear Regression for stability
+#    - Meta-learner for stacking
+# 5. Save models to saved_models/ directory
+# 6. Generate 3 types of predictions:
+#    - Next day forecast
+#    - Next week forecast
+#    - Next month forecast
+# 7. Push predictions back to Supabase predictions table
+
+# Expected output:
+# ============================================================
+# 🚀 Smart Watt ML Training Pipeline V2.0.0
+# ============================================================
+
+# ✅ Configuration validated
+# 📥 Pulling last 6 months data...
+# ✅ Pulled XXXX rows
+# 🧹 Cleaning data...
+# ✅ Clean complete
+# ⚙️ Building features...
+# ✅ Feature build complete
+# 🤖 Training models...
+#   Training SARIMA...
+#   Training Gradient Boosting...
+#   Training Linear...
+#   Training Meta Model...
+# ✅ RMSE XXX.XX | R2 0.XXX
+# 💾 Saving models...
+# ✅ Models saved
+# 🔮 Generating forecasts...
+# 📤 Pushing predictions...
+# ✅ Predictions stored
+# 🎉 PIPELINE COMPLETE
+
+# ✅ PIPELINE COMPLETE - All steps successful!
+# ============================================================
+
+
+# ================== STEP 5: VERIFY PREDICTIONS IN SUPABASE ==================
+
+# 1. Go to Supabase Dashboard
+# 2. Navigate to "predictions" table
+# 3. You should see 3 new rows (day, week, month predictions)
+# 4. Check columns:
+#    - sensor_id: main
+#    - prediction_type: day, week, or month
+#    - predicted_kwh: forecasted energy value
+#    - model_version: v2.0.0
+#    - created_at: timestamp
+
+# Example row:
+# sensor_id: "main"
+# prediction_type: "day"
+# predicted_kwh: 24.5
+# model_version: "v2.0.0"
+# created_at: "2026-02-08T23:45:30"
+
+
+# ================== STEP 6: DAILY PREDICTIONS (OPTIONAL LOCAL TEST) ==================
+
+# To test daily prediction logic locally:
+python prediction/run_daily_prediction.py
+
+# This loads pre-trained models and generates predictions on latest data
+# Predictions are automatically pushed to Supabase
+
+
+# ================== MONITORING: CHECK DRIFT ==================
+
+# The system monitors data drift automatically
+# If drift is detected, retraining is triggered
+
+# To manually check drift:
+python -c "
+from monitoring.drift_detector import DriftDetector
+import numpy as np
+
+detector = DriftDetector()
+
+# Example: compare training vs current data
+train_data = np.random.normal(100, 15, 1000)  # Training
+new_data = np.random.normal(105, 18, 100)     # Current
+
+result = detector.check_drift_report(train_data, new_data)
+print(result)
+"
+
+
+# ================== TROUBLESHOOTING ==================
+
+# Issue: "Missing Supabase credentials"
+# Solution:
+#   1. Check .env file exists in smartwatt-ml folder
+#   2. Verify SUPABASE_URL and SUPABASE_KEY are set
+#   3. Make sure no quotes around values in .env
+
+# Issue: "No data found" from Supabase
+# Solution:
+#   1. Verify appliance_usage table exists
+#   2. Check table has data (insert test rows if needed)
+#   3. Verify sensor is sending data
+
+# Issue: ImportError (packages not found)
+# Solution:
+pip install --upgrade -r requirements.txt
+
+# Issue: SARIMA convergence warning
+# Solution:
+#   1. This is normal - SARIMA tries multiple converges
+#   2. If predictions are reasonable, you can ignore it
+#   3. Otherwise, check data quality
+
+# Issue: Low R² score (< 0.5)
+# Solution:
+#   1. Check if data has sufficient history (need 6+ months)
+#   2. Verify sensor data is clean and representative
+#   3. Try tuning hyperparameters in config/settings.py
+
+
+# ================== GITHUB ACTIONS AUTOMATION ==================
+
+# Once tested locally, push to GitHub for automated weekly training:
+
+# 1. Push code to GitHub
+# 2. Go to repo Settings > Secrets and add:
+#    - SUPABASE_URL: https://gxbbdrygkwxdhhgfwalb.supabase.co
+#    - SUPABASE_KEY: (your API key)
+
+# 3. Workflows automatically run on schedule:
+#    - Daily: 11 PM IST → Daily predictions
+#    - Sunday 11 PM IST → Weekly full training
+
+# 4. Monitor runs in Actions tab
+
+
+# ================== PERFORMANCE METRICS ==================
+
+# Expected model performance (depends on your data):
+# - RMSE: 80-200 Wh
+# - R²: 0.70-0.85
+# - MAE: 60-150 Wh
+
+# If metrics are poor:
+# 1. Check data quality (are there gaps?)
+# 2. Verify sensor calibration
+# 3. Ensure sufficient data history
+# 4. Try different SARIMA parameters
+
+
+# ================== PROJECT FILES ==================
+
+# Key files:
+# main_train.py                    # Entry point for training
+# test_pipeline.py                 # Local validation
+# training/train_pipeline.py       # Main training logic
+# prediction/run_daily_prediction.py # Daily inference
+# monitoring/drift_detector.py     # Drift detection
+# config/settings.py               # Configuration
+# requirements.txt                 # Dependencies
+# .env                            # Credentials (gitignored)
+# .gitignore                      # Git ignore rules
+# README.md                        # Full documentation
+# .github/workflows/smartwatt-ml.yml # GitHub Actions
+
+
+# ================== NEXT STEPS ==================
+
+# After successful local testing:
+# 1. Push code to GitHub repository
+# 2. Add Supabase credentials as GitHub secrets
+# 3. Verify workflows trigger automatically
+# 4. Daily predictions run at 11 PM IST
+# 5. Weekly training runs Sunday 11 PM IST
+# 6. Monitor dashboard for predictions
+
+# Your SmartWatt ML system is now PRODUCTION READY! 🚀
